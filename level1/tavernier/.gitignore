@@ -1,0 +1,12 @@
+*~
+*.bin
+*.s19
+*.dsk
+nos9boot
+init_*.asm
+builddate
+buildinfo
+buildsuffix
+obj/
+cmds/
+inc/
