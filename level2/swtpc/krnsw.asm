@@ -65,7 +65,7 @@ Where               equ       $CC00     ; S/09 : the end of the module is in pag
                   ENDC
 
                     use       swtpcdat.asm
-BootStart           equ       $9000     modules preloaded by the loader
+BootStart           equ       $8000     modules preloaded by the loader
 
                     mod       eom,MName,Systm,ReEnt+Revision,entry,0 ; define OS-9 module header
 
@@ -622,15 +622,18 @@ KrnRsvWin           inc       ,x+       ; mark this page as used
                     lbsr      BlockMap
 
 Mc09KrnStart
-* S/09 : the loader has put the modules in the blocks 9, A, B : $9000
+* S/09 : the loader has put the modules in the blocks 8 to B : $8000
                     ldx       <D.BlkMap
                     lda       #RAMinUse
-                    sta       9,x
+                    sta       $08,x
+                    sta       $09,x
                     sta       $0A,x
                     sta       $0B,x
                     ldx       <D.SysDAT
+                    ldd       #$0008
+                    std       $08*2,x
                     ldd       #$0009
-                    std       9*2,x
+                    std       $09*2,x
                     ldd       #$000A
                     std       $0A*2,x
                     ldd       #$000B

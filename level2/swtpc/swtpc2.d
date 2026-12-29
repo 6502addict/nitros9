@@ -1,4 +1,4 @@
-	            IFNE      MC09.D-1
+ IFNE      MC09.D-1
 MC09.D              SET       1
 
 ********************************************************************
@@ -318,3 +318,12 @@ UserMemLimit        equ       $FE00
 
                     ENDC
                     ENDC
+
+********************************************************************
+* PT-6818 clock board (MC146818), slot 4
+*
+                    ifndef    RTCBase
+RTCBase             set       $E04D
+                    endc
+RTC.Idx             equ       RTCBase             register number
+RTC.Dat             equ       RTCBase+1           register value

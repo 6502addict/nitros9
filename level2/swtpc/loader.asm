@@ -51,9 +51,9 @@ copy_high           lda       ,y+
                     cmpy      #image_end
                     bne       copy_high
 
-* the modules go in the blocks 9, A, B (the pages $9000-$BFFF of the kernel)
+* the modules go in the blocks 8 to B (the pages $8000-$BFFF of the kernel)
                     ldu       #modules
-                    lda       #$09
+                    lda       #$08
 next_block          pshs      a
                     coma
                     sta       >WINDOW_ENTRY
@@ -86,7 +86,7 @@ skip_entry          leax      1,x
                     ldy       #modules_end-modules
                     jmp       >KRN_START
 
-blocks_to_clear     fcb       $00,$01,$09,$0A,$0B,$0C,$0D
+blocks_to_clear     fcb       $00,$01,$08,$09,$0A,$0B,$0C,$0D
 blocks_end
 
                     rmb       64
