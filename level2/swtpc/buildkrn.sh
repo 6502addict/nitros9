@@ -3,6 +3,8 @@
 #   NITROS9DIR=... sh build-krn.sh
 set -e
 N=$NITROS9DIR
+# address of the PT-6818 : RTC=E05D sh buildkrn.sh when it is in the slot 5
+RTC=${RTC:-E05D}
 asm() {
     lwasm --no-warn=ifp1 --6309 --format=os9 \
       --pragma=pcaspcr,nosymbolcase,condundefzero,undefextern,dollarnotlocal,noforwardrefmax \
@@ -45,12 +47,14 @@ module rbfd2  rbfd2.asm
 module dd     floppy.asm -DDNum=0 -DDD=1
 module d0     floppy.asm -DDNum=0
 module d1     floppy.asm -DDNum=1
-module clock  clock.asm -lclock.lst
-module clock2 clock2_146818.asm
+module d2     floppy.asm -DDNum=2
+module d3     floppy.asm -DDNum=3
+module clock  clock.asm -DRTCBase=0x$RTC -lclock.lst
+module clock2 clock2_146818.asm -DRTCBase=0x$RTC
 module sysgo  sysgo.asm
 
 # the shell is not here : it is loaded from /DD/CMDS
-(cd obj && cat krnp2 init ioman scf sc6850 term rbf rbfd2 dd d0 d1 clock clock2 sysgo) > modules.bin
+(cd obj && cat krnp2 init ioman scf sc6850 term rbf rbfd2 dd d0 d1 d2 d3 clock clock2 sysgo) > modules.bin
 size=$(wc -c < modules.bin)
 echo "modules.bin : $size bytes (maximum 16384)"
 [ $size -le 16384 ]

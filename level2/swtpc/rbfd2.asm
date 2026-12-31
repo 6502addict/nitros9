@@ -7,7 +7,10 @@
 *
 * Disk : 256 byte sectors.  The drive and the side are in the drive
 * select register.  The sectors are numbered as FLEX does : 1 to 10 on
-* the side 0, 11 to 20 on the side 1.
+* the side 0, 11 to 20 on the side 1.  The geometry is the one written
+* in LSN 0 (the one of the descriptor until LSN 0 is read), so an image
+* of another size can be mounted : up to 255 cylinders, 2 sides, 127
+* sectors per side (16 MB).
 *
 * Not done : format (SS.WTrk) and double density.
 ********************************************************************
@@ -24,7 +27,7 @@ atrv                set       ReEnt+rev
 rev                 set       $00
 edition             set       1
 
-N.Drives            equ       2
+N.Drives            equ       4
 
 * controller registers, offsets from V.PORT ($E018)
 WD_Command          equ       0                   write
@@ -59,6 +62,9 @@ STA_NotReady        equ       $80
 current_side        rmb       1                   0 or DRV_SideBit
 current_cylinder    rmb       1
 current_sector      rmb       1
+sectors_side        rmb       1                   sectors per track of one side
+sides               rmb       1                   1 or 2
+sectors_cylinder    rmb       2                   sectors_side * sides
 size                equ       .
 
                     fcb       DIR.+SHARE.+PEXEC.+PWRIT.+PREAD.+EXEC.+UPDAT.
@@ -185,34 +191,31 @@ restore_exit        rts
 * Returns X = address of the controller
 ********************************************************************
 seek_sector         tstb                          more than 65535 sectors ?
-                    bne       bad_sector
-* cylinder and side : divide the sector number by the sectors per track
+                    lbne      bad_sector
+                    pshs      x                   keep the sector number
+                    lbsr      get_geometry
+                    puls      x
+                    lbcs      bad_sector
+* cylinder : divide the sector number by the sectors per cylinder
                     tfr       x,d
                     clr       current_cylinder,u
-divide              cmpd      PD.SCT,y
+divide              cmpd      sectors_cylinder,u
                     blo       divided
-                    subd      PD.SCT,y
-                    inc       current_cylinder,u  counts tracks, both sides
+                    subd      sectors_cylinder,u
+                    inc       current_cylinder,u
                     bne       divide
-                    bra       bad_sector
-divided             incb                          sectors are numbered from 1
-                    stb       current_sector,u
-                    clr       current_side,u
-                    lda       PD.SID,y
-                    cmpa      #2
-                    bne       check_cylinder
-                    lsr       current_cylinder,u  two sides : bit 0 is the side
-                    bcc       check_cylinder
+                    lbra      bad_sector
+* side : what remains is less than 2 * sectors_side, so it fits in B.
+* FLEX numbering : the sectors of the side 1 go on after the side 0
+divided             clr       current_side,u
+                    cmpb      sectors_side,u
+                    blo       side_found
                     lda       #DRV_SideBit
                     sta       current_side,u
-                    ldb       current_sector,u    FLEX numbering : the side 1 goes on
-                    addb      PD.SCT+1,y
+side_found          incb                          sectors are numbered from 1
                     stb       current_sector,u
-check_cylinder      ldb       current_cylinder,u
-                    cmpb      PD.CYL+1,y
-                    bhs       bad_sector
 * select the drive and move the head
-                    bsr       select_drive
+                    lbsr      select_drive
                     bcs       seek_exit
                     pshs      x
                     ldx       PD.DTB,y
@@ -256,6 +259,41 @@ forget_position     pshs      x
                     lda       #$FF
                     sta       V.TRAK,x
                     puls      x,pc
+
+********************************************************************
+* get_geometry - sectors per side and sides of the disk in the drive,
+* Y = path descriptor, U = static.  Returns carry set for a bad drive
+* or a geometry which the controller cannot address
+********************************************************************
+get_geometry        lda       PD.DRV,y
+                    cmpa      #N.Drives
+                    bhs       bad_geometry
+                    ldx       PD.DTB,y            drive table : copy of LSN 0
+                    ldd       DD.SPT,x
+                    beq       from_descriptor     LSN 0 not read yet
+                    tsta
+                    bne       bad_geometry
+                    cmpb      #127
+                    bhi       bad_geometry
+                    stb       sectors_side,u
+                    ldb       DD.FMT,x
+                    andb      #FMT.SIDE
+                    beq       one_side
+                    ldb       #1
+one_side            incb
+                    bra       set_sides
+from_descriptor     ldb       PD.SCT+1,y
+                    stb       sectors_side,u
+                    ldb       PD.SID,y
+set_sides           stb       sides,u
+                    lda       sectors_side,u
+                    mul                           D = sectors per cylinder
+                    std       sectors_cylinder,u
+                    clrb
+                    rts
+
+bad_geometry        comb
+                    rts
 
 ********************************************************************
 * wait_ready - wait for the end of a type I command

@@ -49,7 +49,7 @@ assemble $MODULES_DIR/scf.asm           scf
 assemble $MODULES_DIR/sc6850.asm        sc6850
 assemble $MODULES_DIR/term_sc6850.asm   term     -DHwBASE=0xEB04
 assemble sysgo.asm                      sysgo
-assemble clock.asm                      clock
+assemble clock.asm                      clock    -DExtClock=1
 assemble $MODULES_DIR/clock2_soft.asm   clock2
 assemble $COMMANDS_DIR/shell_21.asm     shell
 assemble $MODULES_DIR/rbf.asm           rbf

@@ -186,6 +186,55 @@ print_digit         adda      #'0
                     adda      #7
 digit_ready         lbra      BtBugPrint
 
+*--------------------------------------------------------------------
+* boot banner and list of the modules preloaded by the loader.
+*
+* -DBootTrace=1 brings back the trace of the kernel (module names and
+* one letter for each step of the boot), useful if the boot stops.
+                    ifndef    BootTrace
+BootTrace           equ       0
+                    endc
+
+ModulesStart        equ       $8000     where the loader put the modules
+
+BannerText          fcb       C$CR,C$LF
+                    fcc       |NitrOS-9 Level II for Tavernier 6809 with DAT - port 1.0|
+                    fcb       C$CR,C$LF,C$CR,C$LF
+                    fcc       |Modules :|
+                    fcb       C$CR,C$LF,C$SPAC,0
+BannerEnd           fcb       C$CR,C$LF,0
+
+* print the banner, then the name of each module
+PrintBanner         pshs      d,x,y,u
+                    leax      BannerText,pcr
+                    lbsr      Print
+                    ldx       #ModulesStart
+                    ldd       >Where+BootSize
+                    leau      d,x                 U = end of the modules
+                    pshs      u
+banner_module       cmpx      ,s
+                    bhs       banner_done
+                    ldd       M$ID,x
+                    cmpd      #M$ID12             a module header ?
+                    bne       banner_done
+                    ldd       M$Name,x
+                    leay      d,x                 Y = name of the module
+banner_name         lda       ,y+
+                    bmi       banner_last         bit 7 marks the last character
+                    lbsr      BtBugPrint
+                    bra       banner_name
+banner_last         anda      #$7F
+                    lbsr      BtBugPrint
+                    lda       #C$SPAC
+                    lbsr      BtBugPrint
+                    ldd       M$Size,x
+                    leax      d,x                 next module
+                    bra       banner_module
+banner_done         leas      2,s
+                    leax      BannerEnd,pcr
+                    lbsr      Print
+                    puls      d,x,y,u,pc
+
 BootSize            fdb       0         ; size of the modules preloaded by the loader
 
 *--------------------------------------------------------------------
@@ -207,12 +256,18 @@ KrnStart            orcc      #IntMasks
                     stx       >VECTOR_IRQ
                     ldx       #Where+SWIVCT
                     stx       >VECTOR_SWI
+                    ifne      BootTrace
                     ldd       #$7E00+((Where+BtBugPrint)/256)
                     std       <D.BtBug
                     lda       #(Where+BtBugPrint)&$FF
                     sta       <D.BtBug+2
+                    else
+                    lda       #$39                RTS : no trace of the kernel
+                    sta       <D.BtBug
+                    endc
                     ldd       #$7E00+((Where+Crash)/256)
                     std       <D.Crash
                     lda       #(Where+Crash)&$FF
                     sta       <D.Crash+2
+                    lbsr      PrintBanner
                     lbra      entry

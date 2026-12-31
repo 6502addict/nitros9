@@ -60,12 +60,14 @@ module rbwd1795 rbwd1795.asm
 module dd     floppy.asm -DDNum=0 -DDD=1
 module d0     floppy.asm -DDNum=0
 module d1     floppy.asm -DDNum=1
-module clock  clock.asm
+module d2     floppy.asm -DDNum=2
+module d3     floppy.asm -DDNum=3
+module clock  clock.asm -DExtClock=1 -lclock.lst
 module clock2 $N/level1/modules/clock2_soft.asm
 module sysgo  sysgo.asm
 
 # the shell is not here : it is loaded from /DD/CMDS
-(cd obj && cat krnp2 init ioman scf sc6850 term rbf rbwd1795 dd d0 d1 clock clock2 sysgo) > modules.bin
+(cd obj && cat krnp2 init ioman scf sc6850 term rbf rbwd1795 dd d0 d1 d2 d3 clock clock2 sysgo) > modules.bin
 size=$(wc -c < modules.bin)
 echo "modules.bin : $size bytes (maximum 16384)"
 [ $size -le 16384 ]

@@ -29,7 +29,11 @@ PTM_COUNTER1        equ       $EB0A               timer 1 : latch and counter
 TICK_LATCH          equ       (1000000/TkPerSec)-1
 SELECT_CR1          equ       $01                 CR2 : address 0 is CR1
 CR1_RESET           equ       $01                 all timers held in reset
+                    ifdef     ExtClock
+CR1_RUN             equ       $40                 IRQ enabled, C1 (1 MHz), continuous
+                    else
 CR1_RUN             equ       $42                 IRQ enabled, E clock, continuous
+                    endc
 
 TkPerTS             equ       TkPerSec/10         ticks per time slice
 

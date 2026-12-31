@@ -7,7 +7,6 @@
 #   RTC=E05D sh build.sh      if the PT-6818 is not in the slot 4 (E04D)
 #
 # Result : nos9.s19
-
 set -e
 
 if [ -z "$NITROS9DIR" ]; then
@@ -18,7 +17,7 @@ fi
 MODULES_DIR=$NITROS9DIR/level1/modules
 COMMANDS_DIR=$NITROS9DIR/level1/cmds
 OUT=obj
-RTC=${RTC:-E04D}
+RTC=${RTC:-E05D}
 
 # inc is empty : level1/cmds/defsfile does "use ../defsfile", inc/.. is this directory
 mkdir -p $OUT inc
